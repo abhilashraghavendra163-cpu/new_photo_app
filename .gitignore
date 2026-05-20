@@ -1,0 +1,5 @@
+__pycache__/
+test_temp/
+demo_photos/
+*.pyc
+.DS_Store

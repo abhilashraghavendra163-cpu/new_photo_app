@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poster Automation Studio Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* CSS Variables for Dark & Light Themes */
+        html[data-theme="dark"] {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.08);
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.5);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --input-bg: rgba(0, 0, 0, 0.2);
+            --btn-bg: rgba(255, 255, 255, 0.05);
+            --btn-hover: rgba(255, 255, 255, 0.1);
+            --kpi-bg: rgba(30, 41, 59, 0.5);
+            --grid-color: rgba(255, 255, 255, 0.03);
+            color-scheme: dark;
+        }
+
+        html[data-theme="light"] {
+            --bg-color: #f8fafc;
+            --panel-bg: #ffffff;
+            --border: #e2e8f0;
+            --primary: #4f46e5;
+            --primary-glow: rgba(79, 70, 229, 0.3);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --input-bg: #f1f5f9;
+            --btn-bg: #f1f5f9;
+            --btn-hover: #e2e8f0;
+            --kpi-bg: #ffffff;
+            --grid-color: rgba(0, 0, 0, 0.04);
+            color-scheme: light;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Sidebar Drawer UI */
+        .sidebar {
+            position: absolute;
+            left: -420px; /* Hidden by default */
+            top: 0;
+            height: 100vh;
+            width: 400px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(30px);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            z-index: 100;
+            transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 10px 0 50px rgba(0,0,0,0.5);
+        }
+        
+        .sidebar.open {
+            left: 0;
+        }
+        
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.2); border-radius: 10px; }
+
+        .header {
+            padding: 30px 30px 20px 30px;
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header-content h1 {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--primary), #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+        .header-content p { color: var(--text-muted); font-size: 13px; font-weight: 300; }
+
+        .close-btn {
+            background: rgba(255,0,0,0.1);
+            border: 1px solid rgba(255,0,0,0.2);
+            color: #ef4444;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+        .close-btn:hover { background: #ef4444; color: white; transform: rotate(90deg); }
+
+        .theme-toggle {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .theme-toggle:hover { background: var(--btn-hover); }
+
+        /* Accordion / Sections */
+        .settings-container {
+            padding: 0 20px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .settings-card {
+            background: var(--kpi-bg);
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 16px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+        }
+        
+        .settings-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px var(--primary-glow);
+            border-color: var(--primary);
+        }
+
+        .section-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-main);
+            font-weight: 800;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(128,128,128,0.1);
+        }
+
+        /* Forms */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; margin-bottom: 8px; color: var(--text-muted); }
+        
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            outline: none;
+        }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+        input[type="color"] {
+            border: 1px solid var(--border);
+            background: var(--input-bg);
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .row { display: flex; gap: 15px; }
+        .row .form-group { flex: 1; }
+
+        /* Buttons */
+        .btn {
+            background: var(--btn-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: 600;
+        }
+        .btn:hover { background: var(--btn-hover); }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            color: white;
+            border: none;
+            width: calc(100% - 40px);
+            margin: 10px 20px 30px 20px;
+            padding: 16px;
+            font-size: 16px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px var(--primary-glow);
+            font-weight: 800;
+            letter-spacing: 1px;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--primary-glow);
+        }
+
+        /* Checkboxes & Sliders */
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--input-bg);
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .toggle-group:hover { background: var(--btn-hover); }
+        .toggle-group label { margin: 0; cursor: pointer; flex: 1; color: var(--text-main); }
+        input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+        
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--primary);
+            height: 4px;
+            border-radius: 4px;
+            background: var(--input-bg);
+        }
+
+        /* Main Workspace (Full Screen) */
+        .main-workspace {
+            flex: 1;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 40px 40px;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s;
+        }
+
+        /* Floating Settings Toggle */
+        .menu-toggle {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 40;
+            background: var(--kpi-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 12px 24px;
+            border-radius: 30px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        .menu-toggle:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+            box-shadow: 0 8px 25px var(--primary-glow);
+        }
+
+        /* Top Header Controls */
+        .top-controls {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            z-index: 40;
+        }
+
+        .theme-toggle {
+            background: var(--kpi-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .theme-toggle:hover { 
+            transform: translateY(-2px);
+            border-color: var(--primary);
+        }
+
+        /* Floating KPI Dashboard */
+        .kpi-grid-sidebar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 15px;
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
+            width: max-content;
+        }
+        .kpi-card {
+            background: var(--kpi-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            padding: 15px 25px;
+            border-radius: 16px;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 25px var(--primary-glow);
+            border-color: var(--primary);
+        }
+        .kpi-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+            transition: color 0.3s;
+        }
+        
+        @keyframes popValue {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); color: var(--primary); }
+            100% { transform: scale(1); }
+        }
+        .pop-animate { animation: popValue 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* Canvas */
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0 40px 40px 40px;
+            overflow: auto;
+        }
+        
+        #preview-img {
+            max-width: 100%;
+            max-height: 100%;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+            border-radius: 2px;
+            object-fit: contain;
+            display: none;
+            background: #fff;
+            transition: opacity 0.3s;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            background: var(--panel-bg);
+            padding: 50px;
+            border-radius: 20px;
+            border: 1px dashed var(--border);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            max-width: 400px;
+        }
+        .empty-state svg { width: 48px; height: 48px; opacity: 0.5; color: var(--primary); }
+
+        /* Loader */
+        .loader {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(99, 102, 241, 0.2);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s ease-in-out infinite;
+            z-index: 20;
+        }
+        @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+        /* Preview Page Navigation */
+        .page-navigation {
+            position: absolute;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
+            background: var(--kpi-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 30px;
+            display: none; /* Flex when active */
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+        }
+        .page-navigation:hover {
+            border-color: var(--primary);
+            box-shadow: 0 10px 30px var(--primary-glow);
+        }
+        .nav-btn {
+            background: var(--btn-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+            outline: none;
+        }
+        .nav-btn:hover:not(:disabled) {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: translateY(-1px);
+        }
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            background: transparent;
+            border-color: var(--border);
+            color: var(--text-muted);
+        }
+        #pageIndicator {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+            min-width: 110px;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        /* Segmented Orientation Selector */
+        .orientation-selector {
+            display: flex;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 3px;
+            width: 100%;
+            gap: 4px;
+            margin-top: 5px;
+        }
+        .orient-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            outline: none;
+        }
+        .orient-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 10px var(--primary-glow);
+        }
+        .orient-btn:hover:not(.active) {
+            background: var(--btn-hover);
+            color: var(--text-main);
+        }
+
+        /* Progress Modal */
+        #progressModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: var(--panel-bg);
+            color: var(--text-main);
+            padding: 40px;
+            border-radius: 20px;
+            width: 450px;
+            text-align: center;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.7);
+        }
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: var(--input-bg);
+            border-radius: 6px;
+            margin: 25px 0;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #a855f7);
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+        #progressText { font-size: 15px; font-weight: 600; }
+        #timerText { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+
+        .browse-flex { display: flex; gap: 10px; }
+        .browse-flex input { flex: 1; }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- Floating UI Controls -->
+    <button class="menu-toggle" onclick="toggleMenu()">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        Open Settings
+    </button>
+    
+    <div class="top-controls">
+        <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">☀️</button>
+    </div>
+
+    <!-- Sidebar UI Drawer -->
+    <div class="sidebar" id="sidebar">
+        <div class="header">
+            <div class="header-content">
+                <h1>Studio Pro</h1>
+                <p>Automated Print & Layout Engine</p>
+            </div>
+            <button class="close-btn" onclick="toggleMenu()">✖</button>
+        </div>
+
+        <div class="settings-container">
+            <div class="settings-card">
+                <div class="section-title">📂 Data Sources</div>
+                <div class="form-group browse-flex">
+                    <input type="text" id="inputFolder" placeholder="Input Photos Folder..." value="{{ demo_folder }}">
+                    <button class="btn" onclick="browseFolder('inputFolder')">Browse</button>
+                </div>
+                <div class="form-group browse-flex" style="margin-bottom:0;">
+                    <input type="text" id="outputFolder" placeholder="Export Posters Folder...">
+                    <button class="btn" onclick="browseFolder('outputFolder')">Browse</button>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <div class="section-title">📐 Dimensions & Grid</div>
+                
+                <div class="form-group">
+                    <label>Sheet / Paper Size Preset</label>
+                    <select id="sheetSize" onchange="applySheetSize()">
+                        <option value="13x19" selected>🎨 Standard Poster (13" x 19")</option>
+                        <option value="a0">📄 A0 Sheet (33.1" x 46.8")</option>
+                        <option value="a1">📄 A1 Sheet (23.4" x 33.1")</option>
+                        <option value="a2">📄 A2 Sheet (16.5" x 23.4")</option>
+                        <option value="a3">📄 A3 Sheet (11.7" x 16.5")</option>
+                        <option value="a4">📄 A4 Sheet (8.3" x 11.7")</option>
+                        <option value="a5">📄 A5 Sheet (5.8" x 8.3")</option>
+                        <option value="a6">📄 A6 Sheet (4.1" x 5.8")</option>
+                        <option value="letter">📝 US Letter (8.5" x 11")</option>
+                        <option value="legal">📝 US Legal (8.5" x 14")</option>
+                        <option value="tabloid">📋 Tabloid (11" x 17")</option>
+                        <option value="4x6">📸 Photo Card (4" x 6")</option>
+                        <option value="5x7">📸 Photo Card (5" x 7")</option>
+                        <option value="8x10">🖼️ Photo Print (8" x 10")</option>
+                        <option value="11x14">🖼️ Photo Print (11" x 14")</option>
+                        <option value="12x18">🖼️ Photo Print (12" x 18")</option>
+                        <option value="16x20">🖼️ Photo Print (16" x 20")</option>
+                        <option value="20x30">🖼️ Large Print (20" x 30")</option>
+                        <option value="24x36">🖼️ Large Print (24" x 36")</option>
+                        <option value="custom">⚙️ Custom Size (Manual Inputs)</option>
+                    </select>
+                </div>
+                
+                <div class="row">
+                    <div class="form-group">
+                        <label>Poster W (in)</label>
+                        <input type="number" id="posterWidth" value="13" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Poster H (in)</label>
+                        <input type="number" id="posterHeight" value="19" step="0.1">
+                    </div>
+                </div>
+                <div class="row" style="margin-top: -5px; margin-bottom: 10px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Poster Orientation</label>
+                        <div class="orientation-selector" id="posterOrientSelect">
+                            <button class="orient-btn active" data-orient="portrait" onclick="setPosterOrientation('portrait')">↕ Portrait</button>
+                            <button class="orient-btn" data-orient="landscape" onclick="setPosterOrientation('landscape')">↔ Landscape</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 10px;">
+                    <label>Photo Size Preset</label>
+                    <select id="photoSize" onchange="applyPhotoSize()">
+                        <option value="4x6" selected>📸 Standard Photo (4" x 6")</option>
+                        <option value="3.5x5">📸 Small Print (3.5" x 5")</option>
+                        <option value="5x7">📸 Medium Print (5" x 7")</option>
+                        <option value="8x10">📸 Large Print (8" x 10")</option>
+                        <option value="wallet">📸 Wallet Size (2.5" x 3.5")</option>
+                        <option value="square4">📸 Square Print (4" x 4")</option>
+                        <option value="square5">📸 Square Print (5" x 5")</option>
+                        <option value="polaroid">📸 Classic Polaroid (3.5" x 4.2")</option>
+                        <option value="custom">⚙️ Custom Photo Size (Manual Inputs)</option>
+                    </select>
+                </div>
+                
+                <div class="row">
+                    <div class="form-group">
+                        <label>Photo W (in)</label>
+                        <input type="number" id="photoWidth" value="4" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label>Photo H (in)</label>
+                        <input type="number" id="photoHeight" value="6" step="0.1">
+                    </div>
+                </div>
+                <div class="row" style="margin-top: -5px; margin-bottom: 10px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Photo Orientation</label>
+                        <div class="orientation-selector" id="photoOrientSelect">
+                            <button class="orient-btn active" data-orient="portrait" onclick="setPhotoOrientation('portrait')">↕ Portrait</button>
+                            <button class="orient-btn" data-orient="landscape" onclick="setPhotoOrientation('landscape')">↔ Landscape</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>Grid Layout Template</label>
+                    <select id="layoutTemplate" onchange="applyLayoutTemplate()">
+                        <option value="auto">📐 Auto-Calculate (Fit Grid)</option>
+                        <optgroup label="Single Photo">
+                            <option value="1x1">🖼️ Single Photo (1x1)</option>
+                        </optgroup>
+                        <optgroup label="2 Photos">
+                            <option value="2x1">📂 Dual Vertical (2x1)</option>
+                            <option value="1x2">📂 Dual Horizontal (1x2)</option>
+                        </optgroup>
+                        <optgroup label="3 Photos">
+                            <option value="3x1">📂 Triple Vertical (3x1)</option>
+                            <option value="1x3">📂 Triple Horizontal (1x3)</option>
+                        </optgroup>
+                        <optgroup label="4 Photos">
+                            <option value="2x2">📦 Square Collage (2x2)</option>
+                            <option value="4x1">📂 Quad Vertical (4x1)</option>
+                            <option value="1x4">📂 Quad Horizontal (1x4)</option>
+                        </optgroup>
+                        <optgroup label="6-8 Photos">
+                            <option value="3x2">📑 Standard Grid (3x2)</option>
+                            <option value="2x3">📑 Standard Grid (2x3)</option>
+                            <option value="4x2">📑 Standard Grid (4x2)</option>
+                            <option value="2x4">📑 Standard Grid (2x4)</option>
+                        </optgroup>
+                        <optgroup label="9-16 Photos">
+                            <option value="3x3" selected>🎛️ Standard Grid (3x3)</option>
+                            <option value="4x3">📑 Landscape Grid (4x3)</option>
+                            <option value="3x4">📑 Portrait Grid (3x4)</option>
+                            <option value="4x4">🎛️ Detail Grid (4x4)</option>
+                        </optgroup>
+                        <optgroup label="15-25 Photos (High Density)">
+                            <option value="5x3">📑 High-Density Grid (5x3)</option>
+                            <option value="3x5">📑 High-Density Grid (3x5)</option>
+                            <option value="5x4">📑 High-Density Grid (5x4)</option>
+                            <option value="4x5">📑 High-Density Grid (4x5)</option>
+                            <option value="5x5">🎛️ Mega Grid (5x5)</option>
+                        </optgroup>
+                        <optgroup label="36 Photos (Ultra Density)">
+                            <option value="6x6">🎛️ Ultra Grid (6x6)</option>
+                        </optgroup>
+                        <optgroup label="Custom Option">
+                            <option value="custom">⚙️ Custom Layout (Manual)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                
+                <div class="row" style="margin-bottom:0;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Columns</label>
+                        <input type="number" id="cols" value="3" min="1">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Rows</label>
+                        <input type="number" id="rows" value="3" min="1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <div class="section-title">🎨 Styling & Effects</div>
+                <div class="form-group">
+                    <label>Photo Fitting Mode</label>
+                    <select id="fittingMode">
+                        <option value="rotate">Smart Rotate (Best Fit)</option>
+                        <option value="crop">Fill & Crop</option>
+                        <option value="pad">Shrink to Fit (Pad)</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="form-group">
+                        <label>Color Profile</label>
+                        <select id="colorStyle">
+                            <option value="color">Original RGB</option>
+                            <option value="bw">Grayscale</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Background</label>
+                        <input type="color" id="bgColor" value="#ffffff" style="height: 40px; padding: 2px;">
+                    </div>
+                </div>
+                
+                <label class="toggle-group" style="margin-top: 10px;">
+                    <input type="checkbox" id="polaroidStyle" onchange="togglePolaroidOptions()">
+                    <label for="polaroidStyle">Polaroid Frame Style</label>
+                </label>
+
+                <!-- Nested Custom Polaroid Settings -->
+                <div id="polaroidSettings" style="display: none; margin-left: 15px; margin-top: 10px; margin-bottom: 15px; border-left: 2px solid var(--primary); padding-left: 15px; flex-direction: column; gap: 10px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Photo Vertical Alignment</label>
+                        <select id="polaroidAlignment">
+                            <option value="top" selected>Top Aligned (Classic Polaroid)</option>
+                            <option value="center">Center Aligned</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Bottom Border Thick (<span id="polaroidBottomVal">20</span>%)</label>
+                        <input type="range" id="polaroidBottomMargin" min="10" max="35" step="1" value="20" oninput="document.getElementById('polaroidBottomVal').innerText = this.value">
+                    </div>
+                </div>
+                
+                <div class="form-group" style="margin-top: 10px;">
+                    <label>Corner Rounding (<span id="radiusVal">0</span> in)</label>
+                    <input type="range" id="cornerRadius" min="0" max="1" step="0.05" value="0" oninput="document.getElementById('radiusVal').innerText = this.value">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>Shadow Intensity (<span id="shadowVal">0</span>%)</label>
+                    <input type="range" id="dropShadow" min="0" max="100" value="0" oninput="document.getElementById('shadowVal').innerText = this.value">
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <div class="section-title">⚙️ Print Options</div>
+                <label class="toggle-group">
+                    <input type="checkbox" id="cropMarks" checked>
+                    <label for="cropMarks">Print Crop Marks (+)</label>
+                </label>
+                <label class="toggle-group">
+                    <input type="checkbox" id="autoSharpen" checked>
+                    <label for="autoSharpen">Auto-Sharpen for Print</label>
+                </label>
+                <label class="toggle-group">
+                    <input type="checkbox" id="shufflePhotos">
+                    <label for="shufflePhotos">Shuffle Photo Order</label>
+                </label>
+                
+                <div class="form-group" style="margin-top: 15px; margin-bottom:0;">
+                    <label>Export Format</label>
+                    <select id="exportFormat">
+                        <option value="jpg">High-Quality JPEG (.jpg)</option>
+                        <option value="png">Lossless PNG (.png)</option>
+                        <option value="pdf">Individual PDFs</option>
+                        <option value="single_pdf">Single Merged PDF</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="processAll()">Generate Posters</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="main-workspace">
+        <div class="canvas-container">
+            <div class="empty-state" id="emptyState">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                <h3 style="font-weight: 600; font-size: 18px; letter-spacing: 0.5px;">No Input Folder Selected</h3>
+                <p style="font-size: 14px; max-width: 280px; line-height: 1.5;">Click the Browse button in the Data Sources menu to select your photo directory and load the live canvas preview.</p>
+            </div>
+            <img id="preview-img" alt="Preview">
+            <div class="loader" id="loading"></div>
+        </div>
+        
+        <!-- Floating Page Navigation Controls -->
+        <div class="page-navigation" id="pageNavigation">
+            <button class="nav-btn" id="prevPageBtn" onclick="changePreviewPage(-1)">◀ Prev Page</button>
+            <span id="pageIndicator">Page 1 of 1</span>
+            <button class="nav-btn" id="nextPageBtn" onclick="changePreviewPage(1)">Next Page ▶</button>
+        </div>
+        
+        <!-- Floating Animated KPIs at Bottom -->
+        <div class="kpi-grid-sidebar">
+            <div class="kpi-card" style="animation-delay: 0.1s;">
+                <div class="kpi-title">Photos Found</div>
+                <div class="kpi-value" id="kpi-photos">0</div>
+            </div>
+            <div class="kpi-card" style="animation-delay: 0.2s;">
+                <div class="kpi-title">Layout</div>
+                <div class="kpi-value" id="kpi-grid">3x3</div>
+            </div>
+            <div class="kpi-card" style="animation-delay: 0.3s;">
+                <div class="kpi-title">Pages</div>
+                <div class="kpi-value" id="kpi-posters">0</div>
+            </div>
+            <div class="kpi-card" style="animation-delay: 0.4s;">
+                <div class="kpi-title">Est. Time</div>
+                <div class="kpi-value" id="kpi-time">0s</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Modal -->
+    <div id="progressModal">
+        <div class="modal-content">
+            <h3 style="margin-bottom:15px; font-weight:800; font-size: 22px; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Generating Posters</h3>
+            <p id="progressText">Initializing Batch Process...</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p id="timerText">Calculating time remaining...</p>
+        </div>
+    </div>
+
+    <script>
+    let previewTimeout;
+    let currentPreviewPage = 0;
+    
+    // Menu Toggle Logic
+    function toggleMenu() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.classList.toggle('open');
+    }
+    
+    // Theme Toggle Logic
+    function toggleTheme() {
+        const html = document.documentElement;
+        const btn = document.getElementById('themeBtn');
+        if (html.getAttribute('data-theme') === 'dark') {
+            html.setAttribute('data-theme', 'light');
+            btn.innerText = '🌙';
+        } else {
+            html.setAttribute('data-theme', 'dark');
+            btn.innerText = '☀️';
+        }
+    }
+    
+    // Set initial theme on HTML tag to match body default
+    document.documentElement.setAttribute('data-theme', 'dark');
+    
+    // Paper Sheet Size Presets
+    const sheetSizes = {
+        '13x19': { w: 13.0, h: 19.0 },
+        'a0': { w: 33.1, h: 46.8 },
+        'a1': { w: 23.4, h: 33.1 },
+        'a2': { w: 16.5, h: 23.4 },
+        'a3': { w: 11.7, h: 16.5 },
+        'a4': { w: 8.3, h: 11.7 },
+        'a5': { w: 5.8, h: 8.3 },
+        'a6': { w: 4.1, h: 5.8 },
+        'letter': { w: 8.5, h: 11.0 },
+        'legal': { w: 8.5, h: 14.0 },
+        'tabloid': { w: 11.0, h: 17.0 },
+        '4x6': { w: 4.0, h: 6.0 },
+        '5x7': { w: 5.0, h: 7.0 },
+        '8x10': { w: 8.0, h: 10.0 },
+        '11x14': { w: 11.0, h: 14.0 },
+        '12x18': { w: 12.0, h: 18.0 },
+        '16x20': { w: 16.0, h: 20.0 },
+        '20x30': { w: 20.0, h: 30.0 },
+        '24x36': { w: 24.0, h: 36.0 }
+    };
+
+    function applySheetSize() {
+        const val = document.getElementById('sheetSize').value;
+        if (val === 'custom') return;
+        
+        const size = sheetSizes[val];
+        if (size) {
+            const isLandscape = document.querySelector('#posterOrientSelect button[data-orient="landscape"]').classList.contains('active');
+            const posterWInput = document.getElementById('posterWidth');
+            const posterHInput = document.getElementById('posterHeight');
+            
+            let targetW = size.w;
+            let targetH = size.h;
+            
+            if (isLandscape) {
+                if (targetW < targetH) {
+                    targetW = size.h;
+                    targetH = size.w;
+                }
+            } else {
+                if (targetW > targetH) {
+                    targetW = size.h;
+                    targetH = size.w;
+                }
+            }
+            
+            posterWInput.value = targetW;
+            posterHInput.value = targetH;
+            
+            // Re-apply standard layout template calculation or auto grid recalculation
+            const template = document.getElementById('layoutTemplate').value;
+            if (template === 'auto') {
+                autoCalculateGrid();
+            } else if (template !== 'custom') {
+                applyLayoutTemplate();
+            } else {
+                triggerAutoPreview(true);
+            }
+        }
+    }
+
+    // Photo Size Presets
+    const photoSizes = {
+        '4x6': { w: 4.0, h: 6.0 },
+        '3.5x5': { w: 3.5, h: 5.0 },
+        '5x7': { w: 5.0, h: 7.0 },
+        '8x10': { w: 8.0, h: 10.0 },
+        'wallet': { w: 2.5, h: 3.5 },
+        'square4': { w: 4.0, h: 4.0 },
+        'square5': { w: 5.0, h: 5.0 },
+        'polaroid': { w: 3.5, h: 4.2 }
+    };
+
+    function applyPhotoSize() {
+        const val = document.getElementById('photoSize').value;
+        
+        // Sync Polaroid styling checkbox based on preset
+        const polaroidCheckbox = document.getElementById('polaroidStyle');
+        if (val === 'polaroid') {
+            polaroidCheckbox.checked = true;
+        } else if (val !== 'custom') {
+            polaroidCheckbox.checked = false;
+        }
+        togglePolaroidOptions();
+
+        if (val === 'custom') return;
+        
+        const size = photoSizes[val];
+        if (size) {
+            const isLandscape = document.querySelector('#photoOrientSelect button[data-orient="landscape"]').classList.contains('active');
+            const photoWInput = document.getElementById('photoWidth');
+            const photoHInput = document.getElementById('photoHeight');
+            
+            let targetW = size.w;
+            let targetH = size.h;
+            
+            if (isLandscape) {
+                if (targetW < targetH) {
+                    targetW = size.h;
+                    targetH = size.w;
+                }
+            } else {
+                if (targetW > targetH) {
+                    targetW = size.h;
+                    targetH = size.w;
+                }
+            }
+            
+            photoWInput.value = targetW;
+            photoHInput.value = targetH;
+            
+            // Auto calculate how many photos fit on this sheet
+            autoCalculateGridWithPhotoSize();
+        }
+    }
+
+    function autoCalculateGridWithPhotoSize() {
+        const posterW = parseFloat(document.getElementById('posterWidth').value);
+        const posterH = parseFloat(document.getElementById('posterHeight').value);
+        const photoW = parseFloat(document.getElementById('photoWidth').value);
+        const photoH = parseFloat(document.getElementById('photoHeight').value);
+        
+        if (posterW && posterH && photoW && photoH) {
+            let cols = Math.floor(posterW / photoW);
+            let rows = Math.floor(posterH / photoH);
+            
+            cols = Math.max(1, cols);
+            rows = Math.max(1, rows);
+            
+            document.getElementById('cols').value = cols;
+            document.getElementById('rows').value = rows;
+            
+            // Set template layout to auto to show it's auto-fitting
+            document.getElementById('layoutTemplate').value = 'auto';
+            
+            triggerAutoPreview(true);
+        }
+    }
+
+    // Sync Orientation selectors
+    function syncPosterOrientationButtons() {
+        const w = parseFloat(document.getElementById('posterWidth').value);
+        const h = parseFloat(document.getElementById('posterHeight').value);
+        const btns = document.querySelectorAll('#posterOrientSelect .orient-btn');
+        if (isNaN(w) || isNaN(h)) return;
+        
+        btns.forEach(btn => {
+            const orient = btn.getAttribute('data-orient');
+            if (orient === 'portrait' && w <= h) {
+                btn.classList.add('active');
+            } else if (orient === 'landscape' && w > h) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+
+    function syncPhotoOrientationButtons() {
+        const w = parseFloat(document.getElementById('photoWidth').value);
+        const h = parseFloat(document.getElementById('photoHeight').value);
+        const btns = document.querySelectorAll('#photoOrientSelect .orient-btn');
+        if (isNaN(w) || isNaN(h)) return;
+        
+        btns.forEach(btn => {
+            const orient = btn.getAttribute('data-orient');
+            if (orient === 'portrait' && w <= h) {
+                btn.classList.add('active');
+            } else if (orient === 'landscape' && w > h) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+
+    // Set Orientations manually
+    function setPosterOrientation(orient) {
+        const posterWInput = document.getElementById('posterWidth');
+        const posterHInput = document.getElementById('posterHeight');
+        const w = parseFloat(posterWInput.value);
+        const h = parseFloat(posterHInput.value);
+        if (!isNaN(w) && !isNaN(h)) {
+            if (orient === 'portrait' && w > h) {
+                posterWInput.value = h;
+                posterHInput.value = w;
+            } else if (orient === 'landscape' && w < h) {
+                posterWInput.value = h;
+                posterHInput.value = w;
+            }
+        }
+        syncPosterOrientationButtons();
+        
+        const template = document.getElementById('layoutTemplate').value;
+        if (template === 'auto') {
+            autoCalculateGrid();
+        } else if (template !== 'custom') {
+            applyLayoutTemplate();
+        } else {
+            triggerAutoPreview(true);
+        }
+    }
+
+    function setPhotoOrientation(orient) {
+        const photoWInput = document.getElementById('photoWidth');
+        const photoHInput = document.getElementById('photoHeight');
+        const w = parseFloat(photoWInput.value);
+        const h = parseFloat(photoHInput.value);
+        if (!isNaN(w) && !isNaN(h)) {
+            if (orient === 'portrait' && w > h) {
+                photoWInput.value = h;
+                photoHInput.value = w;
+            } else if (orient === 'landscape' && w < h) {
+                photoWInput.value = h;
+                photoHInput.value = w;
+            }
+        }
+        syncPhotoOrientationButtons();
+        
+        // Auto-recalculate grid rows and columns based on the new oriented photo dimensions
+        autoCalculateGridWithPhotoSize();
+    }
+
+    // KPI Animation Helper
+    function updateKPI(id, val) {
+        const el = document.getElementById(id);
+        if (el.innerText !== val.toString()) {
+            el.innerText = val;
+            el.classList.remove('pop-animate');
+            void el.offsetWidth; // Trigger reflow
+            el.classList.add('pop-animate');
+        }
+    }
+
+    // Auto-calculate rows and cols
+    function autoCalculateGrid() {
+        const template = document.getElementById('layoutTemplate').value;
+        if (template !== 'auto') return;
+
+        const posterW = parseFloat(document.getElementById('posterWidth').value);
+        const posterH = parseFloat(document.getElementById('posterHeight').value);
+        const photoW = parseFloat(document.getElementById('photoWidth').value);
+        const photoH = parseFloat(document.getElementById('photoHeight').value);
+
+        if (posterW && posterH && photoW && photoH) {
+            document.getElementById('cols').value = Math.floor(posterW / photoW);
+            document.getElementById('rows').value = Math.floor(posterH / photoH);
+            triggerAutoPreview(true);
+        }
+    }
+
+    function applyLayoutTemplate() {
+        const val = document.getElementById('layoutTemplate').value;
+        if (val === 'auto') {
+            autoCalculateGrid();
+            return;
+        }
+        if (val === 'custom') {
+            return;
+        }
+        
+        const [cols, rows] = val.split('x').map(Number);
+        document.getElementById('cols').value = cols;
+        document.getElementById('rows').value = rows;
+
+        // Auto-adjust photo size to fit the poster dimension perfectly with a standard gap
+        const posterW = parseFloat(document.getElementById('posterWidth').value);
+        const posterH = parseFloat(document.getElementById('posterHeight').value);
+        
+        if (posterW && posterH && cols && rows) {
+            const gap = Math.min(0.25, Math.min(posterW / (cols + 2), posterH / (rows + 2)));
+            const photoW = parseFloat(((posterW - (cols + 1) * gap) / cols).toFixed(2));
+            const photoH = parseFloat(((posterH - (rows + 1) * gap) / rows).toFixed(2));
+            
+            document.getElementById('photoWidth').value = photoW;
+            document.getElementById('photoHeight').value = photoH;
+        }
+        
+        triggerAutoPreview(true);
+    }
+
+    ['cols', 'rows'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+            document.getElementById('layoutTemplate').value = 'custom';
+        });
+    });
+
+    ['posterWidth', 'posterHeight'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+            document.getElementById('sheetSize').value = 'custom';
+            syncPosterOrientationButtons();
+            const template = document.getElementById('layoutTemplate').value;
+            if (template === 'auto') {
+                autoCalculateGrid();
+            } else if (template !== 'custom') {
+                applyLayoutTemplate();
+            } else {
+                triggerAutoPreview(true);
+            }
+        });
+    });
+
+    ['photoWidth', 'photoHeight'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+            document.getElementById('photoSize').value = 'custom';
+            syncPhotoOrientationButtons();
+            autoCalculateGridWithPhotoSize();
+        });
+    });
+
+    function triggerAutoPreview(resetPage = false) {
+        if (resetPage === true) {
+            currentPreviewPage = 0;
+        }
+        clearTimeout(previewTimeout);
+        previewTimeout = setTimeout(generatePreview, 600);
+    }
+
+    function togglePolaroidOptions() {
+        const isPolaroid = document.getElementById('polaroidStyle').checked;
+        document.getElementById('polaroidSettings').style.display = isPolaroid ? 'flex' : 'none';
+        
+        const photoSizeDropdown = document.getElementById('photoSize');
+        if (isPolaroid) {
+            if (photoSizeDropdown.value !== 'polaroid') {
+                photoSizeDropdown.value = 'polaroid';
+                applyPhotoSize();
+            }
+        } else {
+            if (photoSizeDropdown.value === 'polaroid') {
+                photoSizeDropdown.value = '4x6'; // fallback to standard
+                applyPhotoSize();
+            }
+        }
+    }
+
+    // Attach listeners
+    ['inputFolder', 'cols', 'rows', 'cornerRadius', 'bgColor', 'dropShadow', 'polaroidBottomMargin'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+            const shouldReset = ['inputFolder', 'cols', 'rows'].includes(id);
+            triggerAutoPreview(shouldReset);
+        });
+    });
+    
+    ['cropMarks', 'fittingMode', 'colorStyle', 'exportFormat', 'shufflePhotos', 'autoSharpen', 'polaroidStyle', 'polaroidAlignment'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+            triggerAutoPreview(false);
+        });
+    });
+
+    // Make sure changes to polaroidStyle also toggle the settings pane visibility
+    document.getElementById('polaroidStyle').addEventListener('change', togglePolaroidOptions);
+
+    async function browseFolder(inputId) {
+        const res = await fetch('/choose_folder');
+        const data = await res.json();
+        if (data.folder) {
+            document.getElementById(inputId).value = data.folder;
+            triggerAutoPreview(true);
+        }
+    }
+
+    function getConfig() {
+        return {
+            inputFolder: document.getElementById('inputFolder').value,
+            outputFolder: document.getElementById('outputFolder').value,
+            posterWidth: parseFloat(document.getElementById('posterWidth').value),
+            posterHeight: parseFloat(document.getElementById('posterHeight').value),
+            photoWidth: parseFloat(document.getElementById('photoWidth').value),
+            photoHeight: parseFloat(document.getElementById('photoHeight').value),
+            cols: parseInt(document.getElementById('cols').value),
+            rows: parseInt(document.getElementById('rows').value),
+            cornerRadius: parseFloat(document.getElementById('cornerRadius').value),
+            cropMarks: document.getElementById('cropMarks').checked,
+            fittingMode: document.getElementById('fittingMode').value,
+            colorStyle: document.getElementById('colorStyle').value,
+            exportFormat: document.getElementById('exportFormat').value,
+            bgColor: document.getElementById('bgColor').value,
+            shufflePhotos: document.getElementById('shufflePhotos').checked,
+            autoSharpen: document.getElementById('autoSharpen').checked,
+            dropShadow: parseInt(document.getElementById('dropShadow').value),
+            polaroidStyle: document.getElementById('polaroidStyle').checked,
+            polaroidAlignment: document.getElementById('polaroidAlignment').value,
+            polaroidBottomMargin: parseFloat(document.getElementById('polaroidBottomMargin').value) / 100.0,
+            previewIdx: 0
+        };
+    }
+
+    async function generatePreview() {
+        const config = getConfig();
+        
+        // Update Grid KPI
+        updateKPI('kpi-grid', `${config.cols}x${config.rows}`);
+        
+        if(!config.inputFolder) {
+            document.getElementById('emptyState').style.display = 'flex';
+            document.getElementById('preview-img').style.display = 'none';
+            document.getElementById('pageNavigation').style.display = 'none';
+            return;
+        }
+
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('preview-img').style.opacity = '0.3';
+        
+        const res = await fetch('/preview', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(config)
+        });
+        const data = await res.json();
+        
+        document.getElementById('loading').style.display = 'none';
+        if (data.error) {
+            document.getElementById('emptyState').style.display = 'flex';
+            document.getElementById('emptyState').innerHTML = `<h3 style="color:#ef4444">Error</h3><p>${data.error}</p>`;
+            document.getElementById('preview-img').style.display = 'none';
+            document.getElementById('pageNavigation').style.display = 'none';
+            updateKPI('kpi-photos', "0");
+            updateKPI('kpi-posters', "0");
+            updateKPI('kpi-time', "0s");
+        } else {
+            const photosPerPoster = config.cols * config.rows;
+            const totalPosters = Math.ceil(data.total_photos / photosPerPoster);
+
+            document.getElementById('preview-img').src = data.image;
+            document.getElementById('preview-img').style.display = 'block';
+            document.getElementById('preview-img').style.opacity = '1';
+            
+            // Update KPIs
+            updateKPI('kpi-photos', data.total_photos);
+            updateKPI('kpi-posters', totalPosters);
+            
+            // Keep Page Navigation hidden (Preview only 1 sheet)
+            const navContainer = document.getElementById('pageNavigation');
+            if (navContainer) {
+                navContainer.style.display = 'none';
+            }
+
+            // Estimate processing time (roughly 0.8 seconds per photo)
+            const estSeconds = Math.ceil(data.total_photos * 0.8);
+            if (estSeconds > 60) {
+                updateKPI('kpi-time', `${Math.floor(estSeconds / 60)}m ${estSeconds % 60}s`);
+            } else {
+                updateKPI('kpi-time', `${estSeconds}s`);
+            }
+        }
+    }
+
+    function changePreviewPage(delta) {
+        const config = getConfig();
+        const photosPerPoster = config.cols * config.rows;
+        const totalPhotos = parseInt(document.getElementById('kpi-photos').innerText) || 0;
+        if (totalPhotos === 0) return;
+        
+        const totalPosters = Math.ceil(totalPhotos / photosPerPoster);
+        currentPreviewPage = Math.max(0, Math.min(totalPosters - 1, currentPreviewPage + delta));
+        generatePreview();
+    }
+
+    async function processAll() {
+        const config = getConfig();
+        if (!config.inputFolder || !config.outputFolder) {
+            alert('Please select both input and output folders!');
+            return;
+        }
+
+        const modal = document.getElementById('progressModal');
+        const fill = document.getElementById('progressFill');
+        const pText = document.getElementById('progressText');
+        const tText = document.getElementById('timerText');
+        
+        // Show modal immediately so user knows it's working
+        modal.style.display = 'flex';
+        fill.style.width = '0%';
+        pText.innerText = 'Validating input data...';
+        tText.innerText = 'Please wait...';
+
+        const resCheck = await fetch('/preview', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(config)
+        });
+        const data = await resCheck.json();
+        
+        if (data.error) {
+            alert(data.error);
+            modal.style.display = 'none';
+            return;
+        }
+        
+        const photosPerPoster = config.cols * config.rows;
+        const totalPosters = Math.ceil(data.total_photos / photosPerPoster);
+        
+        const exportFormat = config.exportFormat;
+        const startTime = Date.now();
+
+        for (let i = 0; i < totalPosters; i++) {
+            const reqData = { ...config, posterIdx: i, totalPosters: totalPosters };
+            
+            pText.innerText = `Processing Poster ${i + 1} of ${totalPosters}...`;
+            
+            const res = await fetch('/process_single', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(reqData)
+            });
+            const result = await res.json();
+            
+            if (!result.success) {
+                alert('Error: ' + result.error);
+                modal.style.display = 'none';
+                return;
+            }
+            
+            const pct = Math.round(((i + 1) / totalPosters) * 100);
+            fill.style.width = pct + '%';
+
+            // Timer calculation
+            const elapsedMs = Date.now() - startTime;
+            const msPerPoster = elapsedMs / (i + 1);
+            const remainingPosters = totalPosters - (i + 1);
+            const remainingMs = remainingPosters * msPerPoster;
+            const remainingSec = Math.round(remainingMs / 1000);
+            
+            if (remainingSec > 60) {
+                tText.innerText = `Est. Time Remaining: ${Math.floor(remainingSec / 60)}m ${remainingSec % 60}s`;
+            } else {
+                tText.innerText = `Est. Time Remaining: ${remainingSec} seconds`;
+            }
+        }
+        
+        if (exportFormat === 'single_pdf') {
+            pText.innerText = `Merging ${totalPosters} posters into a Single PDF...`;
+            tText.innerText = `Please wait, this may take a moment.`;
+            fill.style.width = '100%';
+            
+            const mergeRes = await fetch('/merge_pdf', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ outputFolder: config.outputFolder, totalPosters: totalPosters })
+            });
+            await mergeRes.json();
+        }
+        
+        pText.innerText = 'All Done! Prints are ready.';
+        tText.innerText = '';
+        setTimeout(() => { modal.style.display = 'none'; }, 2000);
+    }
+    
+    // Initial UI Setup
+    document.getElementById('emptyState').style.display = 'flex';
+    syncPosterOrientationButtons();
+    syncPhotoOrientationButtons();
+    // Calculate initial grid KPI
+    document.getElementById('kpi-grid').innerText = `${document.getElementById('cols').value}x${document.getElementById('rows').value}`;
+    togglePolaroidOptions();
+    
+    // Automatically trigger preview if inputFolder is pre-populated (Demo Mode)
+    if (document.getElementById('inputFolder').value) {
+        generatePreview();
+    }
+    </script>
+</body>
+</html>
